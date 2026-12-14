@@ -1,6 +1,44 @@
-# Trivy image scanning · one dependency, two fixes
+# Should this image pass the Trivy scan?
 
-Would you merge a change to `idna==3.7`? The first finding says 3.7 is fixed. The next one has a different answer.
+Build or pull one candidate, scan that exact image and use the exit code to decide whether to continue. [See the real Trivy tables and the release decision](https://www.nextrazen.com/blog/nextrazen-blog-2/why-the-first-fix-left-one-cve-in-our-trivy-image-scan-12).
+
+<p align="center"><img src="docs/sdlc.png" width="460" alt="Scan after build or pull. Block on a matching vulnerability, hold on errors and pass the same image to later checks on success."></p>
+
+## Check an image you already have
+
+Use Bash, Docker and a verified Trivy CLI on a trusted runner. From a clean checkout, set `IMAGE` to a local image ID and choose an unused output path. For example, with an image you already built as `orders:ci`, run the following in a fresh shell. Use a single-platform image for the architecture you plan to release.
+
+```bash
+set -euo pipefail
+IMAGE=$(docker image inspect --format '{{.Id}}' orders:ci)
+test ! -e candidate.tar
+docker image save -o candidate.tar "$IMAGE"
+bash ci/scan.sh
+```
+
+[ci/scan.sh](ci/scan.sh) calls `trivy image` with `--scanners vuln --severity MEDIUM,HIGH,CRITICAL --exit-code 10`. This is the policy used in the exercise. Adjust it to your risk tolerance. The runner needs access to Trivy's advisory database. The selected severities limit the displayed results. Keep a separate unfiltered report for triage.
+
+| Status | Meaning | Next action |
+|---|---|---|
+| 0 | Scan completed with no matching findings | Confirm coverage and pass the same artifact to the next check |
+| 10 | One or more findings match the selected severities | Fix the dependency or base, rebuild and rescan |
+| Other failure | No usable decision | Hold the release and inspect the runner log |
+
+The script checks for a missing or empty archive before calling Trivy. It preserves the scanner exit code. It does not check database age, completeness, image signatures or approval. Enforce those controls separately.
+
+## Choose a CI example
+
+These are **fragments** for existing pipelines. The repository does not enable any workflow. Keep the candidate and the scan on the same runner, using a fresh workspace. Set `IMAGE` to the local image ID in your existing build job after build or pull. Preinstall Bash, Docker and a verified CLI. Supply a trusted copy of the script, configure the job as required and protect the workflow from unreviewed changes. Never give untrusted changes access to a privileged runner.
+
+- [GitHub Actions](ci/github-actions.yml) goes under the existing job’s `steps` after checkout and build.
+- [GitLab CI](ci/gitlab-ci.yml) shows a job. Merge its script into your build job or load the exact image on that runner. A different job may get an empty workspace.
+- [Jenkins](ci/Jenkinsfile) goes inside Declarative Pipeline `stages` on the same agent.
+
+<p align="center"><img src="docs/pipelines.png" width="455" alt="Choose one CI system. All three examples call the same scan script against candidate.tar."></p>
+
+The two commands were exercised locally against the original and updated lab images. The hosted workflows are examples. They only print a message on success. No registry push or deployment is configured. If promotion runs on another machine, pass an immutable digest or a verified copy of the same archive. Remove the generated `candidate.tar` when finished.
+
+## Why we rebuilt twice
 
 This small lab builds three Linux/amd64 image archives from scratch. Each contains a complete, hash-checked Python wheel unpacked under `/app/site-packages` and a small domain conversion check. There is no operating system, Python interpreter or entrypoint in the images. Nothing is pushed to a registry or deployed.
 

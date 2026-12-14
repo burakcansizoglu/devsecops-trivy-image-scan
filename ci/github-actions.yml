@@ -1,0 +1,10 @@
+# Paste these steps into a job after checkout and the image build or pull.
+# Set IMAGE to the local image ID. Preinstall a verified Trivy CLI.
+- name: Save the exact candidate
+  shell: bash
+  run: docker image save -o candidate.tar "${IMAGE:?Set IMAGE to the local image ID}"
+- name: Check image vulnerabilities
+  shell: bash
+  run: bash ci/scan.sh
+- name: Continue only on success
+  run: echo "Ready for the next check on candidate.tar"

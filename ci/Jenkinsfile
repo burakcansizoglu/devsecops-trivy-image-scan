@@ -1,0 +1,13 @@
+// Declarative Pipeline stages. Reuse the build agent and workspace.
+// Set IMAGE to the local image ID. Preinstall Docker, Bash and verified Trivy.
+stage('Check image vulnerabilities') {
+    steps {
+        sh 'docker image save -o candidate.tar "${IMAGE:?Set IMAGE to the local image ID}"'
+        sh 'bash ci/scan.sh'
+    }
+}
+stage('Next check') {
+    steps {
+        echo 'Ready for the next check on candidate.tar'
+    }
+}

@@ -1,0 +1,10 @@
+# Integrate these commands into the same job that builds or pulls the image.
+# Set IMAGE to the local image ID. Preinstall Docker, Bash and a verified Trivy CLI.
+# If you define custom stages, put test before your deployment stage.
+scan_candidate:
+  stage: test
+  allow_failure: false
+  script:
+    - docker image save -o candidate.tar "${IMAGE:?Set IMAGE to the local image ID}"
+    - bash ci/scan.sh
+    - echo "Ready for the next check on candidate.tar"
