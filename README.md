@@ -1,6 +1,6 @@
 # Should this image pass the Trivy scan?
 
-Build or pull one candidate, scan that exact image and use the exit code to decide whether to continue. [See the real Trivy tables and the release decision](https://www.nextrazen.com/blog/nextrazen-blog-2/why-the-first-fix-left-one-cve-in-our-trivy-image-scan-12).
+Build or pull one candidate, scan that exact image and use the exit code to decide whether to continue. [See the real Trivy tables and the release decision](https://www.nextrazen.com/blog/why-the-first-fix-left-one-cve-in-our-trivy-image-scan).
 
 <p align="center"><img src="docs/sdlc.png" width="460" alt="Scan after build or pull. Block on a matching vulnerability, hold on errors and pass the same image to later checks on success."></p>
 
